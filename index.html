@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Flood Monitoring Map</title>
+
+<style>
+body {
+  margin: 0;
+  background: #111;
+  color: white;
+  font-family: Arial, sans-serif;
+}
+
+#map {
+  position: relative;
+  width: 1012px;
+  height: 568px;
+  margin: auto;
+  background: url("EMBED-GUI.png") no-repeat center;
+  background-size: contain;
+}
+
+.street {
+  position: absolute;
+  opacity: 0.6;
+  border: 2px solid black;
+}
+
+.safe { background: #00ff00; }
+.moderate { background: #ff9900; }
+.extreme {
+  background: red;
+  animation: blink 0.8s infinite alternate;
+}
+
+@keyframes blink {
+  from { opacity: 0.4; }
+  to   { opacity: 0.9; }
+}
+
+#panel {
+  position: absolute;
+  right: 30px;
+  top: 140px;
+  width: 280px;
+  background: black;
+  border: 2px solid white;
+  padding: 10px;
+}
+</style>
+</head>
+
+<body>
+
+<div id="map">
+
+  <!-- ROADS -->
+  <div id="zobel" class="street" style="left:280px; top:170px; width:330px; height:25px;"></div>
+  <div id="san_marcelino" class="street" style="left:250px; top:140px; width:25px; height:360px;"></div>
+  <div id="romualdez" class="street" style="left:490px; top:200px; width:25px; height:300px;"></div>
+  <div id="un_ave" class="street" style="left:50px; top:500px; width:550px; height:25px;"></div>
+
+  <!-- WARNING PANEL -->
+  <div id="panel">
+    <b>⚠ STREET WARNINGS</b>
+    <div id="warn-zobel"></div>
+    <div id="warn-san"></div>
+    <div id="warn-rom"></div>
+    <div id="warn-un"></div>
+  </div>
+
+</div>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/9.23.0/firebase-app.js";
+import { getDatabase, ref, onValue } from "https://www.gstatic.com/firebasejs/9.23.0/firebase-database.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyA-D-TEQ9Gq5F35or-DpBqyLUqVvxtqHLA",
+  authDomain: "floodmonitoringsystem-7720f.firebaseapp.com",
+  databaseURL: "https://floodmonitoringsystem-7720f-default-rtdb.asia-southeast1.firebasedatabase.app",
+  projectId: "floodmonitoringsystem-7720f",
+  storageBucket: "floodmonitoringsystem-7720f.firebasestorage.app",
+  messagingSenderId: "666441156096",
+  appId: "1:666441156096:web:7bc9c171b9356729bcfae5"
+};
+
+const app = initializeApp(firebaseConfig);
+const db = getDatabase(app);
+
+function level(adc) {
+  if (adc < 1000) return "safe";
+  if (adc < 2500) return "moderate";
+  return "extreme";
+}
+
+function apply(streetId, warnId, adc, label) {
+  const lvl = level(adc);
+
+  const street = document.getElementById(streetId);
+  street.className = "street " + lvl;
+
+  const warn = document.getElementById(warnId);
+  warn.innerText =
+    lvl === "extreme" ? `⛔ EXTREME – ${label}` :
+    lvl === "moderate" ? `⚠ MODERATE – ${label}` :
+    `✔ PASSABLE – ${label}`;
+}
+
+onValue(ref(db, "water_level"), snap => {
+  const d = snap.val();
+  if (!d) return;
+
+  apply("zobel", "warn-zobel", d.zobel.adc_value, "ZOBEL");
+  apply("san_marcelino", "warn-san", d.san_marcelino.adc_value, "SAN MARCELINO");
+  apply("romualdez", "warn-rom", d.romualdez.adc_value, "ROMUALDEZ");
+  apply("un_ave", "warn-un", d.un_ave.adc_value, "UN AVE");
+});
+</script>
+
+</body>
+</html>
